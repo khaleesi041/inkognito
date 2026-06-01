@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Inkognito</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background: radial-gradient(circle at top, #0a0a0a, #000);
+      color: #00ffcc;
+      font-family: 'Share Tech Mono', monospace;
+      text-align: center;
+    }
+
+    h1 {
+      font-family: 'Orbitron', sans-serif;
+      letter-spacing: 5px;
+      color: #00ffcc;
+      text-transform: uppercase;
+      margin-top: 40px;
+      text-shadow: 0 0 10px #00ffcc, 0 0 20px #00ffcc;
+    }
+
+    .box {
+      background: rgba(20, 20, 20, 0.8);
+      border: 1px solid #00ffcc;
+      padding: 20px;
+      border-radius: 12px;
+      width: 320px;
+      margin: 20px auto;
+      box-shadow: 0 0 15px rgba(0,255,204,0.2);
+    }
+
+    input {
+      width: 90%;
+      padding: 12px;
+      margin: 10px 0;
+      border: none;
+      outline: none;
+      background: #111;
+      color: #00ffcc;
+      font-family: 'Share Tech Mono', monospace;
+      border-bottom: 1px solid #00ffcc;
+    }
+
+    button {
+      width: 95%;
+      padding: 12px;
+      background: transparent;
+      border: 1px solid #00ffcc;
+      color: #00ffcc;
+      cursor: pointer;
+      font-family: 'Orbitron', sans-serif;
+      letter-spacing: 2px;
+      transition: 0.3s;
+    }
+
+    button:hover {
+      background: #00ffcc;
+      color: black;
+      box-shadow: 0 0 15px #00ffcc;
+    }
+
+    .msg {
+      background: rgba(0,0,0,0.6);
+      border-left: 3px solid #00ffcc;
+      margin: 10px auto;
+      padding: 10px;
+      width: 300px;
+      text-align: left;
+      font-size: 14px;
+    }
+  </style>
+</head>
+
+<body>
+
+<h1>INKOGNITO</h1>
+<p>Anonymous message system</p>
+
+<div class="box">
+  <h3>Create Identity</h3>
+  <input id="username" placeholder="Enter Inkognito name">
+  <button onclick="createLink()">Generate Link</button>
+</div>
+
+<div id="linkArea"></div>
+
+<div class="box">
+  <h3>Send Message</h3>
+  <input id="toUser" placeholder="Recipient">
+  <input id="message" placeholder="Message">
+  <button onclick="sendMsg()">Send Anonymous</button>
+</div>
+
+<h2>Inbox</h2>
+<div id="inbox"></div>
+
+<!-- SUPABASE -->
+<script type="module">
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm";
+
+const supabaseUrl = "https://uyevmsvcioudihrlmfij.supabase.co/rest/v1/";
+const supabaseKey = "sb_publishable_EyyTC1p4cZhZwLYR7wXw7w_BVZ8NoNf";
+
+const supabase = createClient(supabaseUrl, supabaseKey);
+
+// Generate link (UI only for now)
+window.createLink = function () {
+  let user = document.getElementById("username").value;
+
+  document.getElementById("linkArea").innerHTML =
+    <div class='msg'>🔗 Inkognito Link:<br><b>yourdomain.com/u/${user}</b></div>;
+};
+
+// SEND MESSAGE (Supabase)
+window.sendMsg = async function () {
+  let to = document.getElementById("toUser").value;
+  let msg = document.getElementById("message").value;
+
+  const { error } = await supabase
+    .from("messages")
+    .insert([{ to_user: to, message: msg }]);
+
+  if (error) {
+    alert("Error sending message");
+    console.log(error);
+  } else {
+    alert("Message sent anonymously 🔥");
+    loadInbox();
+  }
+};
+
+// LOAD INBOX (ALL MESSAGES)
+window.loadInbox = async function () {
+  const { data, error } = await supabase
+    .from("messages")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    console.log(error);
+    return;
+  }
+
+  let html = "";
+
+  data.forEach(m => {
+    html += <div class='msg'><b>To:</b> ${m.to_user}<br>${m.message}</div>;
+  });
+
+  document.getElementById("inbox").innerHTML = html;
+};
+
+loadInbox();
+</script>
+
+</body>
+</html>
